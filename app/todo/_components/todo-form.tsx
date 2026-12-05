@@ -1,45 +1,64 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useForm } from "react-hook-form";
 import styles from "@/styles/todo.module.css";
 
-export default function TodoForm({
-  saatTambah,
-}: {
-  saatTambah: (teks: string, deadline?: string) => void;
-}) {
-  const [teks, setTeks] = useState("");
-  const [deadline, setDeadline] = useState("");
+type TodoFormValues = {
+  teks: string;
+};
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const teksBersih = teks.trim();
-    if (!teksBersih) return;
+export default function TodoForm({ saatTambah }: { saatTambah: (teks: string) => Promise<void> }) {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<TodoFormValues>({
+    defaultValues: { teks: "" },
+  });
 
-    saatTambah(teksBersih, deadline || undefined);
-    setTeks("");
-    setDeadline("");
+  async function kirim(data: TodoFormValues) {
+    try {
+      await saatTambah(data.teks.trim());
+      reset();
+    } catch (error) {
+      setError("root.server", {
+        type: "server",
+        message: error instanceof Error ? error.message : "Gagal menyimpan Todo.",
+      });
+    }
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <input
-        className={styles.input}
-        type="text"
-        placeholder="Tugas baru..."
-        value={teks}
-        onChange={(e) => setTeks(e.target.value)}
-      />
-      <input
-        className={styles.dateInput}
-        type="date"
-        value={deadline}
-        onChange={(e) => setDeadline(e.target.value)}
-        aria-label="Tenggat waktu"
-      />
-      <button className={styles.button} type="submit">
-        Tambah
+    <form className={styles.form} onSubmit={handleSubmit(kirim)} noValidate>
+      <div>
+        <input
+          className={styles.input}
+          placeholder="Todo baru..."
+          aria-label="Todo baru"
+          aria-invalid={Boolean(errors.teks)}
+          aria-describedby={errors.teks ? "teks-error" : undefined}
+          {...register("teks", {
+            required: "Tulis Todo terlebih dahulu.",
+            validate: (nilai) => nilai.trim().length >= 3 || "Todo minimal 3 karakter.",
+          })}
+          disabled={isSubmitting}
+        />
+        {errors.teks && (
+          <p className={styles.note} id="teks-error" role="alert">
+            {errors.teks.message}
+          </p>
+        )}
+      </div>
+      <button className={styles.button} type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Mengirim..." : "Tambah"}
       </button>
+      {errors.root && errors.root.server && (
+        <p className={styles.note} role="alert">
+          {errors.root.server.message}
+        </p>
+      )}
     </form>
   );
 }
