@@ -9,37 +9,34 @@ import TodoForm from "./todo-form";
 import TodoList from "./todo-list";
 
 export default function TodoApp() {
-  const { todos, sedangMemuat, error, tambahTodo, ubahSelesai, hapusTodo } = useTodos();
+  const { todos, sedangMemuat, error, tambahTodo, toggleSelesai, editTodo, deleteTodo } =
+    useTodos();
   const [filter, setFilter] = useState<FilterTodo>("semua");
 
   const todosTampil = useMemo(() => {
-    const hasilFilter = todos.filter((todo) => {
-      if (filter === "belum") return !todo.selesai;
-      if (filter === "selesai") return todo.selesai;
-      return true;
-    });
-
-    return [...hasilFilter].sort((a, b) => Number(a.selesai) - Number(b.selesai));
+    if (filter === "belum") return todos.filter((todo) => !todo.selesai);
+    if (filter === "selesai") return todos.filter((todo) => todo.selesai);
+    return todos;
   }, [todos, filter]);
 
-  const jumlahBelumSelesai = todos.filter((todo) => !todo.selesai).length;
-
   if (sedangMemuat) {
-    return <p className={styles.note}>Memuat daftar tugas dari server...</p>;
+    return <p className={styles.note}>Memuat daftar Todo...</p>;
   }
 
   if (error) {
-    return <p className="text-sm text-red-600">{error}</p>;
+    return <p className={styles.note}>{error}</p>;
   }
 
   return (
     <div className={styles.card}>
       <TodoForm saatTambah={tambahTodo} />
       <TodoFilter pilihan={filter} saatPilih={setFilter} />
-      <TodoList todos={todosTampil} saatDicentang={ubahSelesai} saatDihapus={hapusTodo} />
-      <p className={styles.note}>
-        {jumlahBelumSelesai} dari {todos.length} tugas belum selesai
-      </p>
+      <TodoList
+        todos={todosTampil}
+        saatDicentang={toggleSelesai}
+        saatEdit={editTodo}
+        saatDelete={deleteTodo}
+      />
     </div>
   );
 }
