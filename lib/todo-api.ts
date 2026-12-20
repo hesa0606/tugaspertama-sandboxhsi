@@ -1,34 +1,28 @@
-import type { Todo } from "@/types/todo";
+import type { DaftarTodos, FilterTodo, Todo } from "@/types/todo";
 
-export const API_URL = "https://nextjs-track-api.vercel.app";
-
-export type DaftarTodos = {
-  todos: Todo[];
-  total: number;
-  page: number;
-  limit: number;
-  totalHalaman: number;
-};
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://nextjs-track-api.vercel.app";
 
 async function kirimRequest(alamat: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(`${API_URL}${alamat}`, init);
-
   if (!res.ok) {
-    let pesan = `Request gagal (${res.status})`;
-    const data = await res.json().catch(() => null);
-    if (data && data.error) {
-      pesan = data.error;
-    }
-    throw new Error(pesan);
+    throw new Error(`Server menjawab ${res.status}`);
   }
-
   return res;
 }
 
-export async function bacaTodos(owner: string): Promise<Todo[]> {
-  const res = await kirimRequest(`/api/todos?owner=${owner}`);
-  const data: DaftarTodos = await res.json();
-  return data.todos;
+export async function bacaTodos(
+  owner: string,
+  opsi: { q?: string; status?: FilterTodo; page?: number; limit?: number } = {},
+): Promise<DaftarTodos> {
+  const params = new URLSearchParams({ owner });
+  if (opsi.q) params.set("q", opsi.q);
+  if (opsi.status === "belum") params.set("status", "false");
+  if (opsi.status === "selesai") params.set("status", "true");
+  if (opsi.page) params.set("page", String(opsi.page));
+  if (opsi.limit) params.set("limit", String(opsi.limit));
+
+  const res = await kirimRequest(`/api/todos?${params}`);
+  return res.json();
 }
 
 export async function tambahTodo(owner: string, teks: string): Promise<Todo> {
@@ -40,28 +34,19 @@ export async function tambahTodo(owner: string, teks: string): Promise<Todo> {
   return res.json();
 }
 
-export async function editStatusTodo(owner: string, id: number, selesai: boolean): Promise<Todo> {
+export async function ubahTodo(
+  owner: string,
+  id: number,
+  perubahan: { teks?: string; selesai?: boolean },
+): Promise<Todo> {
   const res = await kirimRequest(`/api/todos/${id}?owner=${owner}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ selesai }),
+    body: JSON.stringify(perubahan),
   });
   return res.json();
 }
 
-export async function editTodo(
-  owner: string,
-  id: number,
-  todo: { teks: string; selesai: boolean },
-): Promise<Todo> {
-  const res = await kirimRequest(`/api/todos/${id}?owner=${owner}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(todo),
-  });
-  return res.json();
-}
-
-export async function deleteTodo(owner: string, id: number): Promise<void> {
+export async function hapusTodo(owner: string, id: number): Promise<void> {
   await kirimRequest(`/api/todos/${id}?owner=${owner}`, { method: "DELETE" });
 }

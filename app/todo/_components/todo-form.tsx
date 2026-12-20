@@ -1,64 +1,43 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useState, type FormEvent } from "react";
 import styles from "@/styles/todo.module.css";
 
-type TodoFormValues = {
-  teks: string;
-};
-
 export default function TodoForm({ saatTambah }: { saatTambah: (teks: string) => Promise<void> }) {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<TodoFormValues>({
-    defaultValues: { teks: "" },
-  });
+  const [teks, setTeks] = useState("");
+  const [sedangMengirim, setSedangMengirim] = useState(false);
+  const [errorForm, setErrorForm] = useState<string | null>(null);
 
-  async function kirim(data: TodoFormValues) {
+  async function kirimTodo(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (teks.trim().length < 3 || sedangMengirim) return;
+    setSedangMengirim(true);
+    setErrorForm(null);
     try {
-      await saatTambah(data.teks.trim());
-      reset();
-    } catch (error) {
-      setError("root.server", {
-        type: "server",
-        message: error instanceof Error ? error.message : "Gagal menyimpan Todo.",
-      });
+      await saatTambah(teks.trim());
+      setTeks("");
+    } catch {
+      setErrorForm("Gagal menyimpan tugas ke server. Coba lagi.");
+    } finally {
+      setSedangMengirim(false);
     }
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit(kirim)} noValidate>
-      <div>
+    <>
+      <form className={styles.form} onSubmit={kirimTodo}>
         <input
           className={styles.input}
-          placeholder="Todo baru..."
-          aria-label="Todo baru"
-          aria-invalid={Boolean(errors.teks)}
-          aria-describedby={errors.teks ? "teks-error" : undefined}
-          {...register("teks", {
-            required: "Tulis Todo terlebih dahulu.",
-            validate: (nilai) => nilai.trim().length >= 3 || "Todo minimal 3 karakter.",
-          })}
-          disabled={isSubmitting}
+          value={teks}
+          onChange={(event) => setTeks(event.target.value)}
+          placeholder="Tugas baru..."
+          aria-label="Tugas baru"
         />
-        {errors.teks && (
-          <p className={styles.note} id="teks-error" role="alert">
-            {errors.teks.message}
-          </p>
-        )}
-      </div>
-      <button className={styles.button} type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Mengirim..." : "Tambah"}
-      </button>
-      {errors.root && errors.root.server && (
-        <p className={styles.note} role="alert">
-          {errors.root.server.message}
-        </p>
-      )}
-    </form>
+        <button className={styles.button} type="submit" disabled={sedangMengirim}>
+          {sedangMengirim ? "Menyimpan..." : "Tambah"}
+        </button>
+      </form>
+      {errorForm && <p className={styles.note}>{errorForm}</p>}
+    </>
   );
 }
