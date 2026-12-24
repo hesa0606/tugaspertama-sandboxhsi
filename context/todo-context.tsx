@@ -6,89 +6,201 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { debounce } from "@/lib/debounce";
 import * as api from "@/lib/todo-api";
-import type { Todo } from "@/types/todo";
+import type { FilterTodo, Todo } from "@/types/todo";
 
-const OWNER = "nami";
+const OWNER = "welly";
+const ITEM_PER_HALAMAN = 5;
 
 type TodoContextValue = {
   todos: Todo[];
+  total: number;
+  totalHalaman: number;
   sedangMemuat: boolean;
   error: string | null;
+  q: string;
+  status: FilterTodo;
+  page: number;
+  adaHalamanBerikutnya: boolean;
+  setQ: (kata: string) => void;
+  setStatus: (pilihan: FilterTodo) => void;
+  setPage: (halaman: number) => void;
+  limit: number;
+  setLimit: (jumlah: number) => void;
+  muatLagi: () => void;
+  segarkan: () => Promise<void>;
   tambahTodo: (teks: string) => Promise<void>;
-  toggleSelesai: (id: number) => Promise<void>;
-  editTodo: (id: number, teks: string) => Promise<void>;
-  deleteTodo: (id: number) => Promise<void>;
+  ubahSelesai: (id: number) => Promise<void>;
+  hapusTodo: (id: number) => Promise<void>;
 };
 
 const TodoContext = createContext<TodoContextValue | null>(null);
 
 export function TodoProvider({ children }: { children: ReactNode }) {
   const [todos, setTodos] = useState<Todo[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalHalaman, setTotalHalaman] = useState(1);
   const [sedangMemuat, setSedangMemuat] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState<FilterTodo>("semua");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(ITEM_PER_HALAMAN);
+  const requestNumber = useRef(0);
+  const requestMode = useRef<"replace" | "append">("replace");
+  const sedangMuatLagi = useRef(false);
 
-  useEffect(() => {
-    async function muat() {
-      try {
-        const daftar = await api.bacaTodos(OWNER);
-        setTodos(daftar);
-      } catch {
-        setError("Gagal memuat daftar tugas dari server");
-      } finally {
+  const muat = useCallback(async () => {
+    const nomorRequest = ++requestNumber.current;
+    const modeRequest = requestMode.current;
+    requestMode.current = "replace";
+    setSedangMemuat(true);
+    setError(null);
+
+    try {
+      const data = await api.bacaTodos(OWNER, {
+        q,
+        status,
+        page,
+        limit,
+      });
+      if (nomorRequest !== requestNumber.current) return;
+
+      setTodos((sebelumnya) =>
+        modeRequest === "append" ? [...sebelumnya, ...data.todos] : data.todos,
+      );
+      setTotal(data.total);
+      setTotalHalaman(data.totalHalaman);
+      setPage(data.page);
+    } catch (errorRequest) {
+      if (nomorRequest === requestNumber.current) {
+        if (modeRequest === "append") requestMode.current = "append";
+        setError(
+          errorRequest instanceof Error
+            ? errorRequest.message
+            : "Gagal memuat daftar tugas dari server",
+        );
+      }
+    } finally {
+      if (nomorRequest === requestNumber.current) {
         setSedangMemuat(false);
+        sedangMuatLagi.current = false;
       }
     }
-    muat();
+  }, [q, status, page, limit]);
+
+  useEffect(() => {
+    const muatDenganJeda = debounce(muat, 300);
+    muatDenganJeda();
+    return muatDenganJeda.cancel;
+  }, [muat]);
+
+  const cari = useCallback((kata: string) => {
+    requestMode.current = "replace";
+    setQ(kata);
+    setPage(1);
   }, []);
 
-  const tambahTodo = useCallback(async (teks: string) => {
-    const todo = await api.tambahTodo(OWNER, teks);
-    setTodos((daftarLama) => [...daftarLama, todo]);
+  const pilihStatus = useCallback((pilihan: FilterTodo) => {
+    requestMode.current = "replace";
+    setStatus(pilihan);
+    setPage(1);
   }, []);
 
-  const toggleSelesai = useCallback(
+  const pindahHalaman = useCallback((halaman: number) => {
+    requestMode.current = "replace";
+    setPage(halaman);
+  }, []);
+
+  const pilihLimit = useCallback((jumlah: number) => {
+    requestMode.current = "replace";
+    setLimit(jumlah);
+    setPage(1);
+  }, []);
+
+  const muatLagi = useCallback(() => {
+    if (sedangMuatLagi.current || sedangMemuat || page >= totalHalaman) return;
+    sedangMuatLagi.current = true;
+    requestMode.current = "append";
+    setPage((halaman) => halaman + 1);
+  }, [page, sedangMemuat, totalHalaman]);
+
+  const adaHalamanBerikutnya = page < totalHalaman;
+
+  const tambahTodo = useCallback(
+    async (teks: string) => {
+      await api.tambahTodo(OWNER, teks);
+      await muat();
+    },
+    [muat],
+  );
+
+  const ubahSelesai = useCallback(
     async (id: number) => {
       const target = todos.find((todo) => todo.id === id);
       if (!target) return;
-      const hasil = await api.editStatusTodo(OWNER, id, !target.selesai);
-      setTodos((daftarLama) => daftarLama.map((todo) => (todo.id === id ? hasil : todo)));
+      await api.ubahTodo(OWNER, id, { selesai: !target.selesai });
+      await muat();
     },
-    [todos],
+    [todos, muat],
   );
 
-  const editTodo = useCallback(
-    async (id: number, teks: string) => {
-      const target = todos.find((todo) => todo.id === id);
-      if (!target) return;
-      const hasil = await api.editTodo(OWNER, id, {
-        teks,
-        selesai: target.selesai,
-      });
-      setTodos((daftarLama) => daftarLama.map((todo) => (todo.id === id ? hasil : todo)));
+  const hapusTodo = useCallback(
+    async (id: number) => {
+      await api.hapusTodo(OWNER, id);
+      await muat();
     },
-    [todos],
+    [muat],
   );
-
-  const deleteTodo = useCallback(async (id: number) => {
-    await api.deleteTodo(OWNER, id);
-    setTodos((daftarLama) => daftarLama.filter((todo) => todo.id !== id));
-  }, []);
 
   const value = useMemo(
     () => ({
       todos,
+      total,
+      totalHalaman,
       sedangMemuat,
       error,
+      q,
+      status,
+      page,
+      adaHalamanBerikutnya,
+      setQ: cari,
+      setStatus: pilihStatus,
+      setPage: pindahHalaman,
+      limit,
+      setLimit: pilihLimit,
+      muatLagi,
+      segarkan: muat,
       tambahTodo,
-      toggleSelesai,
-      editTodo,
-      deleteTodo,
+      ubahSelesai,
+      hapusTodo,
     }),
-    [todos, sedangMemuat, error, tambahTodo, toggleSelesai, editTodo, deleteTodo],
+    [
+      todos,
+      total,
+      totalHalaman,
+      sedangMemuat,
+      error,
+      q,
+      status,
+      page,
+      adaHalamanBerikutnya,
+      cari,
+      pilihStatus,
+      pindahHalaman,
+      limit,
+      pilihLimit,
+      muatLagi,
+      muat,
+      tambahTodo,
+      ubahSelesai,
+      hapusTodo,
+    ],
   );
 
   return <TodoContext.Provider value={value}>{children}</TodoContext.Provider>;

@@ -15,6 +15,7 @@ export default function Menu() {
     { name: "Kontak", href: "/kontak" },
     { name: "Blog", href: "/blog" },
     { name: "Todo", href: "/todo" },
+    { name: "Daftar", href: "/daftar" },
   ];
 
   return (
