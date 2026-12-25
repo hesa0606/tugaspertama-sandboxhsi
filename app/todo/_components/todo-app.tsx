@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTodos } from "@/context/todo-context";
-import styles from "@/styles/todo.module.css";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-state";
 import TodoCardList from "./todo-card-list";
 import TodoFilter from "./todo-filter";
@@ -35,21 +34,28 @@ export default function TodoApp() {
   const [bentukDaftar, setBentukDaftar] = useState<"kartu" | "tabel">("kartu");
 
   return (
-    <div className={styles.card}>
+    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 rounded-xl bg-slate-100 p-6">
       <TodoForm saatTambah={tambahTodo} />
+
       <input
-        className={styles.input}
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
         value={q}
         onChange={(event) => setQ(event.target.value)}
         placeholder="Cari tugas..."
         aria-label="Cari tugas"
       />
+
       <TodoFilter pilihan={status} saatPilih={setStatus} />
-      <div className={styles.listOptions}>
-        <div className={styles.optionGroup} role="group" aria-label="Bentuk daftar">
-          <span className={styles.optionLabel}>Tampilan</span>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2" role="group" aria-label="Bentuk daftar">
+          <span className="text-sm text-slate-600">Tampilan</span>
           <button
-            className={`${styles.filter} ${bentukDaftar === "kartu" ? styles.filterActive : ""}`}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              bentukDaftar === "kartu"
+                ? "bg-slate-900 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
             type="button"
             aria-pressed={bentukDaftar === "kartu"}
             onClick={() => setBentukDaftar("kartu")}
@@ -57,7 +63,11 @@ export default function TodoApp() {
             Kartu
           </button>
           <button
-            className={`${styles.filter} ${bentukDaftar === "tabel" ? styles.filterActive : ""}`}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              bentukDaftar === "tabel"
+                ? "bg-slate-900 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
             type="button"
             aria-pressed={bentukDaftar === "tabel"}
             onClick={() => setBentukDaftar("tabel")}
@@ -65,10 +75,11 @@ export default function TodoApp() {
             Tabel
           </button>
         </div>
-        <div className={styles.optionGroup} role="group" aria-label="Jumlah tugas per halaman">
-          <span className={styles.optionLabel}>Tugas per halaman</span>
+
+        <div className="flex items-center gap-2" role="group" aria-label="Jumlah tugas per halaman">
+          <span className="text-sm text-slate-600">Tugas per halaman</span>
           <select
-            className={styles.select}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
             value={limit}
             onChange={(event) => setLimit(Number(event.target.value))}
           >
@@ -80,9 +91,11 @@ export default function TodoApp() {
           </select>
         </div>
       </div>
-      <p className={styles.resultMeta} aria-live="polite">
+
+      <p className="text-sm text-slate-500" aria-live="polite">
         Menampilkan {todos.length} dari {total} tugas yang cocok
       </p>
+
       {sedangMemuat ? (
         <LoadingState label="Memuat daftar tugas dari server..." />
       ) : error ? (
@@ -114,7 +127,7 @@ export default function TodoApp() {
             saatPindah={setPage}
           />
         </>
-      )}{" "}
+      )}
     </div>
   );
 }

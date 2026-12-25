@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import type { Todo } from "@/types/todo";
-import styles from "@/styles/todo.module.css";
+import Tombol from "@/components/tombol";
+import Lencana from "@/components/lencana";
 
 export default function TodoItem({
   todo,
@@ -65,29 +66,30 @@ export default function TodoItem({
   }
 
   return (
-    <li className={styles.item}>
+    <li className="flex flex-wrap items-center gap-3 rounded-lg bg-white p-3">
       <input
         type="checkbox"
+        className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300"
         checked={todo.selesai}
         onChange={saatCentang}
         aria-label={`Tandai ${todo.teks} selesai`}
         disabled={sedangMengirim}
       />
       {sedangEdit ? (
-        <form className={styles.form} style={{ flex: 1 }} onSubmit={simpanEdit}>
+        <form className="flex flex-1 flex-wrap items-center gap-3" onSubmit={simpanEdit}>
           <input
-            className={styles.input}
+            className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
             value={teks}
             onChange={(event) => setTeks(event.target.value)}
             minLength={3}
             aria-label="Edit teks Todo"
             disabled={sedangMengirim}
           />
-          <button className={styles.button} type="submit" disabled={sedangMengirim}>
+          <Tombol type="submit" varian="utama" disabled={sedangMengirim}>
             Simpan
-          </button>
+          </Tombol>
           <button
-            className={styles.cancelButton}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             type="button"
             onClick={() => {
               setTeks(todo.teks);
@@ -101,12 +103,20 @@ export default function TodoItem({
         </form>
       ) : (
         <>
-          <span className={`${styles.itemText} ${todo.selesai ? styles.done : ""}`}>
+          <span
+            className={`min-w-0 flex-1 text-sm ${
+              todo.selesai ? "text-slate-400 line-through" : "text-slate-900"
+            }`}
+          >
             {todo.teks}
           </span>
-          <div className={styles.actions}>
+          <Lencana
+            varian={todo.selesai ? "selesai" : "belum"}
+            teks={todo.selesai ? "Selesai" : "Belum"}
+          />
+          <div className="flex items-center gap-2">
             <button
-              className={styles.editButton}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               type="button"
               onClick={() => {
                 setTeks(todo.teks);
@@ -117,19 +127,14 @@ export default function TodoItem({
             >
               Edit
             </button>
-            <button
-              className={styles.remove}
-              type="button"
-              onClick={saatHapus}
-              disabled={sedangMengirim}
-            >
-              Delete
-            </button>
+            <Tombol type="button" varian="bahaya" onClick={saatHapus} disabled={sedangMengirim}>
+              Hapus
+            </Tombol>
           </div>
         </>
       )}
       {error && (
-        <p className={styles.note} role="alert">
+        <p className="w-full text-sm text-red-600" role="alert">
           {error}
         </p>
       )}

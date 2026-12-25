@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import styles from "@/styles/todo.module.css";
+import Tombol from "@/components/tombol";
 
 export default function TodoForm({ saatTambah }: { saatTambah: (teks: string) => Promise<void> }) {
   const [teks, setTeks] = useState("");
@@ -25,19 +25,19 @@ export default function TodoForm({ saatTambah }: { saatTambah: (teks: string) =>
 
   return (
     <>
-      <form className={styles.form} onSubmit={kirimTodo}>
+      <form className="flex flex-col gap-3 sm:flex-row" onSubmit={kirimTodo}>
         <input
-          className={styles.input}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
           value={teks}
           onChange={(event) => setTeks(event.target.value)}
           placeholder="Tugas baru..."
           aria-label="Tugas baru"
         />
-        <button className={styles.button} type="submit" disabled={sedangMengirim}>
+        <Tombol type="submit" varian="utama" disabled={sedangMengirim}>
           {sedangMengirim ? "Menyimpan..." : "Tambah"}
-        </button>
+        </Tombol>
       </form>
-      {errorForm && <p className={styles.note}>{errorForm}</p>}
+      {errorForm && <p className="text-sm text-red-600">{errorForm}</p>}
     </>
   );
 }
