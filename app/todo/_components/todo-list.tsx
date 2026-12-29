@@ -1,7 +1,6 @@
 "use client";
 
 import type { Todo } from "@/types/todo";
-import styles from "@/styles/todo.module.css";
 import TodoItem from "./todo-item";
 
 export default function TodoList({
@@ -16,11 +15,15 @@ export default function TodoList({
   saatDelete: (id: number) => Promise<void>;
 }) {
   if (todos.length === 0) {
-    return <p className={styles.note}>Belum ada Todo di pilihan ini.</p>;
+    return (
+      <p className="rounded-lg bg-white p-3 text-center text-sm text-slate-500">
+        Belum ada Todo di pilihan ini.
+      </p>
+    );
   }
 
   return (
-    <ul className={styles.list}>
+    <ul className="flex flex-col gap-3">
       {todos.map((todo) => (
         <TodoItem
           key={todo.id}
